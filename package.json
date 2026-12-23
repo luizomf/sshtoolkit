@@ -10,8 +10,10 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "check": "astro check",
+    "test": "vitest run src",
+    "test:sshd": "vitest run tools/sshd-lab",
+    "test:watch": "vitest src"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.7",

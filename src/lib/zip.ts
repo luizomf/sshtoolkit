@@ -10,7 +10,8 @@ export function createZipBlob(entries: ZipEntry[]): Blob {
   for (const entry of entries) {
     files[entry.name] = strToU8(entry.content);
   }
-  const zipped = zipSync(files);
+  // fflate never uses shared memory; its types just don't say so.
+  const zipped = zipSync(files) as Uint8Array<ArrayBuffer>;
   return new Blob([zipped], { type: 'application/zip' });
 }
 

@@ -720,12 +720,12 @@ import Footer from '../components/Footer.astro';
       case 'logLevel':
       case 'ignoreUnknown':
       case 'remoteCommand':
-        (entry as Record<string, unknown>)[field] = input.value || undefined;
+        entry[field] = input.value || undefined;
         break;
       case 'port':
       case 'serverAliveInterval':
       case 'serverAliveCountMax':
-        (entry as Record<string, unknown>)[field] = Number(input.value) || undefined;
+        entry[field] = Number(input.value) || undefined;
         break;
       case 'forwardAgent':
         entry.forwardAgent = input.value === 'yes' ? true : input.value === 'no' ? false : undefined;
@@ -745,7 +745,7 @@ import Footer from '../components/Footer.astro';
       case 'remoteForward':
       case 'sendEnv':
       case 'setEnv':
-        (entry as Record<string, unknown>)[field] = (input as HTMLTextAreaElement).value
+        entry[field] = (input as HTMLTextAreaElement).value
           .split('\n')
           .map((l: string) => l.trim())
           .filter(Boolean);
