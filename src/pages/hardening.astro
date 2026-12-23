@@ -301,6 +301,13 @@ import Tooltip from '../components/Tooltip.astro';
       <button class="btn btn--sm" id="btn-download-config">Baixar sshd_config</button>
       <button class="btn btn--sm" id="btn-download-script">Baixar script de aplicação</button>
     </div>
+
+    <h3 class="apply__title">Como aplicar no servidor</h3>
+    <ol class="apply">
+      <li>Baixe os dois arquivos e envie para o servidor: <code>scp sshd_config apply-sshd.sh usuario@servidor:</code></li>
+      <li>Entre no servidor e rode <code>sudo bash apply-sshd.sh</code>. Ele testa o arquivo antes de trocar e guarda uma cópia do anterior.</li>
+      <li>Não feche essa sessão. Abra outro terminal e confirme que você consegue entrar.</li>
+    </ol>
   </section>
 
   <Footer />
@@ -455,6 +462,23 @@ import Tooltip from '../components/Tooltip.astro';
   }
 
   /* Output actions */
+  .apply__title {
+    margin: 1.5rem 0 0.5rem;
+    font-size: 1rem;
+  }
+
+  .apply {
+    padding-left: 1.5rem;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+
+  .apply code {
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+  }
+
   .output-actions {
     margin-top: 0.75rem;
     display: flex;
