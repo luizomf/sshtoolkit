@@ -1,11 +1,17 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { generateSshKey, isEd25519Supported } from '../crypto';
 
 // Web Crypto is available in Node 22+ (which this project requires)
 
 describe('isEd25519Supported', () => {
-  it('returns true in Node 22+ environment', () => {
-    expect(isEd25519Supported()).toBe(true);
+  it('returns true in Node 22+ environment', async () => {
+    expect(await isEd25519Supported()).toBe(true);
+  });
+
+  it('returns false when Web Crypto exists but refuses Ed25519', async () => {
+    const refuse = vi.spyOn(crypto.subtle, 'generateKey').mockRejectedValue(new Error('NotSupportedError'));
+    expect(await isEd25519Supported()).toBe(false);
+    refuse.mockRestore();
   });
 });
 

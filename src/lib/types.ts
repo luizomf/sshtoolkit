@@ -83,7 +83,6 @@ export interface SshdConfig {
   passwordAuthentication: boolean;
   pubkeyAuthentication: boolean;
   kbdInteractiveAuthentication: boolean;
-  challengeResponseAuthentication: boolean;
   authenticationMethods: string;
   maxAuthTries: number;
   loginGraceTime: number;

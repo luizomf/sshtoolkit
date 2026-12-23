@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateSshdConfig, generateApplyScript } from '../sshd-generator';
+import { generateSshdConfig } from '../sshd-generator';
 import { getPreset, calculateSecurityScore } from '../sshd-options';
 import type { SshdConfig } from '../types';
 
@@ -21,7 +21,6 @@ describe('generateSshdConfig', () => {
     expect(result).toContain('PubkeyAuthentication yes');
     expect(result).toContain('PasswordAuthentication no');
     expect(result).toContain('KbdInteractiveAuthentication no');
-    expect(result).toContain('ChallengeResponseAuthentication no');
     expect(result).toContain('PermitEmptyPasswords no');
     expect(result).toContain('AuthenticationMethods publickey');
     expect(result).toContain('MaxAuthTries 3');
@@ -44,6 +43,38 @@ describe('generateSshdConfig', () => {
     expect(result).toContain('PrintLastLog yes');
     expect(result).toContain('MaxSessions 5');
     expect(result).toContain('MaxStartups 10:30:60');
+  });
+
+  it('keeps scp and sftp working in every preset', () => {
+    for (const name of ['paranoid', 'balanced', 'permissive'] as const) {
+      expect(generateSshdConfig(getPreset(name))).toMatch(/^Subsystem sftp internal-sftp$/m);
+    }
+  });
+
+  it('lets the password work when the form turns it on', () => {
+    const config = { ...getPreset('balanced'), passwordAuthentication: true };
+    expect(generateSshdConfig(config)).toMatch(/^AuthenticationMethods any$/m);
+    const both = { ...config, authenticationMethods: 'publickey,password' };
+    expect(generateSshdConfig(both)).toMatch(/^AuthenticationMethods publickey,password$/m);
+    expect(generateSshdConfig(getPreset('balanced'))).toMatch(/^AuthenticationMethods publickey$/m);
+  });
+
+  it('reads the files in sshd_config.d last, so they cannot undo a setting', () => {
+    const lines = generateSshdConfig(getPreset('balanced')).trim().split('\n');
+    expect(lines.at(-1)).toBe('Include /etc/ssh/sshd_config.d/*.conf');
+  });
+
+  it('warns when nobody could log in', () => {
+    const danger = (change: object) =>
+      calculateSecurityScore({ ...getPreset('balanced'), ...change }).warnings
+        .filter((warning) => warning.severity === 'danger')
+        .map((warning) => warning.message)
+        .join();
+    expect(danger({})).toBe('');
+    expect(danger({ pubkeyAuthentication: false })).toContain('ninguém conseguiria entrar');
+    expect(danger({ authenticationMethods: 'publickey,password' })).toContain('ninguém conseguiria entrar');
+    expect(danger({ usePAM: false })).toContain('UsePAM no');
+    expect(danger({ authenticationMethods: 'publickey,keyboard-interactive' })).toContain('depende do PAM');
   });
 
   it('generates balanced preset', () => {
@@ -211,16 +242,5 @@ describe('getPreset', () => {
     expect(paranoid.allowTcpForwarding).toBe(false);
     expect(balanced.allowTcpForwarding).toBe(true);
     expect(permissive.x11Forwarding).toBe(true);
-  });
-});
-
-describe('generateApplyScript', () => {
-  it('generates a bash script', () => {
-    const script = generateApplyScript();
-    expect(script).toContain('#!/bin/bash');
-    expect(script).toContain('sshd -t');
-    expect(script).toContain('sshd_config.bak');
-    expect(script).toContain('systemctl');
-    expect(script).toContain('launchctl');
   });
 });

@@ -20,17 +20,17 @@ import Tooltip from '../components/Tooltip.astro';
   <!-- Presets -->
   <section class="section">
     <div class="preset-selector">
-      <button class="preset-btn preset-btn--active" data-preset="paranoid">
+      <button class="preset-btn preset-btn--active" aria-pressed="true" data-preset="paranoid">
         <span class="preset-btn__grade">A+</span>
         <span class="preset-btn__label">Paranoico</span>
         <span class="preset-btn__desc">Máxima segurança</span>
       </button>
-      <button class="preset-btn" data-preset="balanced">
+      <button class="preset-btn" aria-pressed="false" data-preset="balanced">
         <span class="preset-btn__grade">A</span>
         <span class="preset-btn__label">Equilibrado</span>
         <span class="preset-btn__desc">Uso geral</span>
       </button>
-      <button class="preset-btn" data-preset="permissive">
+      <button class="preset-btn" aria-pressed="false" data-preset="permissive">
         <span class="preset-btn__grade">B</span>
         <span class="preset-btn__label">Permissivo</span>
         <span class="preset-btn__desc">Lab / testes</span>
@@ -110,7 +110,7 @@ import Tooltip from '../components/Tooltip.astro';
         <label class="toggle">
           <input type="checkbox" id="use-pam" checked />
           <span class="toggle__track"></span>
-          <span>UsePAM <Tooltip text="Pluggable Authentication Modules. Necessário para autenticação por senha e 2FA. Seguro manter ativado mesmo com login apenas por chave." /></span>
+          <span>UsePAM <Tooltip text="Pluggable Authentication Modules. Mantenha ativado: sem ele, o sshd recusa contas com senha travada, padrão em servidores de nuvem, mesmo com a chave certa. 2FA também depende dele." /></span>
         </label>
       </div>
     </div>
@@ -121,7 +121,7 @@ import Tooltip from '../components/Tooltip.astro';
     <h2 class="section__title">Controle de Acesso</h2>
     <div class="form-grid">
       <div class="form-group">
-        <label for="allow-users">AllowUsers <span class="text-muted">(espaço entre nomes)</span> <Tooltip text="Apenas estes usuários podem logar. Sobrepõe outros controles de acesso. Deixe vazio para permitir todos." /></label>
+        <label for="allow-users">AllowUsers <span class="text-muted">(espaço entre nomes)</span> <Tooltip text="Apenas estes usuários podem logar. Quem também estiver em DenyUsers fica de fora. Deixe vazio para permitir todos." /></label>
         <input type="text" id="allow-users" placeholder="deploy admin" />
       </div>
       <div class="form-group">
@@ -293,7 +293,7 @@ import Tooltip from '../components/Tooltip.astro';
     <h2 class="section__title">sshd_config</h2>
     <div class="code-preview-wrapper">
       <button class="btn btn--sm copy-btn" data-copy="output-sshd">Copiar</button>
-      <div class="code-preview">
+      <div class="code-preview" tabindex="0">
         <code id="output-sshd"></code>
       </div>
     </div>
@@ -377,6 +377,10 @@ import Tooltip from '../components/Tooltip.astro';
   .preset-btn__desc {
     font-size: 0.75rem;
     color: var(--text-muted);
+  }
+
+  .preset-btn--active .preset-btn__desc {
+    color: var(--text-primary);
   }
 
   /* Score Card */
@@ -471,6 +475,10 @@ import Tooltip from '../components/Tooltip.astro';
       flex-direction: column;
       text-align: center;
     }
+
+    .score-card__info {
+      width: 100%;
+    }
   }
 </style>
 
@@ -496,7 +504,11 @@ import Tooltip from '../components/Tooltip.astro';
   function applyPreset(name: PresetName) {
     const config = getPreset(name);
     setFormFromConfig(config);
-    presetBtns.forEach((b) => b.classList.remove('preset-btn--active'));
+    presetBtns.forEach((b) => {
+      const isActive = b.dataset.preset === name;
+      b.classList.toggle('preset-btn--active', isActive);
+      b.setAttribute('aria-pressed', String(isActive));
+    });
     update();
   }
 
@@ -504,7 +516,6 @@ import Tooltip from '../components/Tooltip.astro';
     btn.addEventListener('click', () => {
       const preset = btn.dataset.preset as PresetName;
       applyPreset(preset);
-      btn.classList.add('preset-btn--active');
     });
   });
 
@@ -555,8 +566,7 @@ import Tooltip from '../components/Tooltip.astro';
       permitRootLogin: ($<HTMLSelectElement>('permit-root-login')).value as SshdConfig['permitRootLogin'],
       pubkeyAuthentication: ($<HTMLInputElement>('pubkey-auth')).checked,
       passwordAuthentication: ($<HTMLInputElement>('password-auth')).checked,
-      kbdInteractiveAuthentication: !($<HTMLInputElement>('pubkey-auth')).checked,
-      challengeResponseAuthentication: false,
+      kbdInteractiveAuthentication: ($<HTMLInputElement>('auth-methods')).value.includes('keyboard-interactive'),
       authenticationMethods: ($<HTMLInputElement>('auth-methods')).value || 'publickey',
       maxAuthTries: Number(($<HTMLInputElement>('max-auth-tries')).value) || 3,
       loginGraceTime: Number(($<HTMLInputElement>('login-grace-time')).value) || 30,

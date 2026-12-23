@@ -1,4 +1,6 @@
 import type { SshdConfig } from './types';
+import { effectiveAuthMethods } from './sshd-options';
+import applyScript from './apply-sshd.sh?raw';
 
 function line(key: string, value: string | number | boolean): string {
   if (typeof value === 'boolean') {
@@ -34,12 +36,9 @@ export function generateSshdConfig(config: SshdConfig): string {
   lines.push(line('PubkeyAuthentication', config.pubkeyAuthentication));
   lines.push(line('PasswordAuthentication', config.passwordAuthentication));
   lines.push(line('KbdInteractiveAuthentication', config.kbdInteractiveAuthentication));
-  lines.push(line('ChallengeResponseAuthentication', config.challengeResponseAuthentication));
   lines.push(line('PermitEmptyPasswords', config.permitEmptyPasswords));
 
-  if (config.authenticationMethods) {
-    lines.push(line('AuthenticationMethods', config.authenticationMethods));
-  }
+  lines.push(line('AuthenticationMethods', effectiveAuthMethods(config)));
 
   lines.push(line('MaxAuthTries', config.maxAuthTries));
   lines.push(line('LoginGraceTime', config.loginGraceTime));
@@ -88,40 +87,22 @@ export function generateSshdConfig(config: SshdConfig): string {
     lines.push(line('Banner', config.banner));
   }
 
+  // This file replaces the distro's, which declares sftp. Without it scp and
+  // sftp stop working. internal-sftp needs no path, so it fits every distro.
+  lines.push('');
+  lines.push('# --- Transferência de arquivos (scp e sftp) ---');
+  lines.push('Subsystem sftp internal-sftp');
+
+  // sshd keeps the first value it reads, so files in sshd_config.d can add
+  // settings (Fedora's crypto policy) but not undo the ones above.
+  lines.push('');
+  lines.push('# --- Arquivos da distribuição (o que está acima vale primeiro, menos em blocos Match) ---');
+  lines.push('Include /etc/ssh/sshd_config.d/*.conf');
+
   lines.push('');
   return lines.join('\n');
 }
 
 export function generateApplyScript(): string {
-  return `#!/bin/bash
-# Script para aplicar o sshd_config gerado
-# Execute com: sudo bash apply-sshd.sh
-
-set -e
-
-echo "Fazendo backup do sshd_config atual..."
-sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak
-
-echo "Copiando novo sshd_config..."
-sudo cp sshd_config /etc/ssh/sshd_config
-
-echo "Testando configuração..."
-sudo sshd -t
-
-if [ $? -eq 0 ]; then
-  echo "Configuração válida. Reiniciando sshd..."
-  if command -v systemctl &> /dev/null; then
-    sudo systemctl restart sshd
-  elif command -v launchctl &> /dev/null; then
-    sudo launchctl kickstart -k system/com.openssh.sshd
-  else
-    sudo service sshd restart
-  fi
-  echo "sshd reiniciado com sucesso!"
-else
-  echo "ERRO: configuração inválida. Restaurando backup..."
-  sudo cp /etc/ssh/sshd_config.bak /etc/ssh/sshd_config
-  echo "Backup restaurado."
-  exit 1
-fi`;
+  return applyScript;
 }

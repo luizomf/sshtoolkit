@@ -124,7 +124,7 @@ import Tooltip from '../components/Tooltip.astro';
     <h2 class="section__title">Comando SSH</h2>
     <div class="code-preview-wrapper">
       <button class="btn btn--sm copy-btn" data-copy="output-command">Copiar</button>
-      <div class="code-preview">
+      <div class="code-preview" tabindex="0">
         <code id="output-command">ssh -N -L 8080:localhost:8080 server</code>
       </div>
     </div>
@@ -135,7 +135,7 @@ import Tooltip from '../components/Tooltip.astro';
     <h2 class="section__title">Persistente (autossh)</h2>
     <div class="code-preview-wrapper">
       <button class="btn btn--sm copy-btn" data-copy="output-autossh">Copiar</button>
-      <div class="code-preview">
+      <div class="code-preview" tabindex="0">
         <code id="output-autossh">autossh -M 0 -N -L 8080:localhost:8080 server</code>
       </div>
     </div>
@@ -152,7 +152,7 @@ import Tooltip from '../components/Tooltip.astro';
     </div>
     <div class="code-preview-wrapper">
       <button class="btn btn--sm copy-btn" data-copy="output-config">Copiar</button>
-      <div class="code-preview">
+      <div class="code-preview" tabindex="0">
         <code id="output-config"></code>
       </div>
     </div>
@@ -371,9 +371,10 @@ import Tooltip from '../components/Tooltip.astro';
     TunnelType,
   } from '../lib/types';
   import { copyToClipboard } from '../lib/clipboard';
+  import { escapeHtml as esc, linkLabels } from '../lib/html';
 
   function tip(text: string): string {
-    return `<span class="tooltip"><span class="tooltip__trigger" role="button" tabindex="0" aria-expanded="false" aria-label="Help">?</span><span class="tooltip__content" role="tooltip">${text}</span></span>`;
+    return `<span class="tooltip"><span class="tooltip__trigger" role="button" tabindex="0" aria-expanded="false" aria-label="Ajuda">?</span><span class="tooltip__content" role="tooltip">${text}</span></span>`;
   }
 
   // --- State ---
@@ -464,7 +465,7 @@ import Tooltip from '../components/Tooltip.astro';
       <div class="tunnel-entry__header">
         <div class="tunnel-entry__type-btns">
           ${(['local', 'remote', 'dynamic'] as TunnelType[]).map(t =>
-            `<button class="tunnel-entry__type-btn${t === entry.type ? ' tunnel-entry__type-btn--active' : ''}" data-entry-type="${t}">${t === 'local' ? '-L Local' : t === 'remote' ? '-R Remote' : '-D Dynamic'}</button>`
+            `<button class="tunnel-entry__type-btn${t === entry.type ? ' tunnel-entry__type-btn--active' : ''}" data-entry-type="${t}" aria-pressed="${t === entry.type}">${t === 'local' ? '-L Local' : t === 'remote' ? '-R Remote' : '-D Dynamic'}</button>`
           ).join('')}
         </div>
         ${canRemove ? `<button class="tunnel-entry__remove" data-remove="${entry.id}">Remover</button>` : ''}
@@ -476,11 +477,11 @@ import Tooltip from '../components/Tooltip.astro';
         </div>
         <div class="form-group">
           <label>Bind Address <span class="text-muted">(opcional)</span> ${tip('Endereço onde a porta do túnel escuta. Vazio usa o padrão do SSH; 0.0.0.0 pode expor a porta para a rede.')}</label>
-          <input type="text" data-field="bindAddr" value="${entry.bindAddr}" placeholder="localhost" />
+          <input type="text" data-field="bindAddr" value="${esc(entry.bindAddr)}" placeholder="localhost" />
         </div>
         <div class="form-group" ${showDest ? '' : 'hidden'}>
           <label>${labels.dest} ${tip(labels.destTip)}</label>
-          <input type="text" data-field="destHost" value="${entry.destHost}" />
+          <input type="text" data-field="destHost" value="${esc(entry.destHost)}" />
         </div>
         <div class="form-group" ${showDest ? '' : 'hidden'}>
           <label>${labels.destPort} ${tip(labels.destPortTip)}</label>
@@ -526,6 +527,7 @@ import Tooltip from '../components/Tooltip.astro';
       input.addEventListener('change', handler);
     });
 
+    linkLabels(el, `tunnel-${entry.id}`);
     return el;
   }
 
@@ -612,13 +614,13 @@ import Tooltip from '../components/Tooltip.astro';
       div.className = 'diagram card';
       div.innerHTML = `
         <div class="diagram__flow">
-          <span class="diagram__node diagram__node--left">${diagram.left}</span>
+          <span class="diagram__node diagram__node--left">${esc(diagram.left)}</span>
           <span class="diagram__arrow">&mdash;&mdash; SSH &mdash;&mdash;&gt;</span>
-          <span class="diagram__node diagram__node--middle">${diagram.middle}</span>
+          <span class="diagram__node diagram__node--middle">${esc(diagram.middle)}</span>
           <span class="diagram__arrow">&mdash;&mdash;&gt;</span>
-          <span class="diagram__node diagram__node--right">${diagram.right}</span>
+          <span class="diagram__node diagram__node--right">${esc(diagram.right)}</span>
         </div>
-        <p class="diagram__desc">${diagram.description}</p>
+        <p class="diagram__desc">${esc(diagram.description)}</p>
       `;
       diagramsContainer.appendChild(div);
     }
@@ -669,7 +671,7 @@ import Tooltip from '../components/Tooltip.astro';
     'expose-local': {
       tunnels: [{ type: 'remote', listenPort: 8080, destHost: 'localhost', destPort: 3000 }],
       server: 'servidor.exemplo.com', user: 'deploy', alias: 'expose-dev',
-      banner: 'Exemplo carregado — seu colega poderá acessar seu app local em servidor.exemplo.com:8080.',
+      banner: 'Exemplo carregado — no servidor, seu app local responde em localhost:8080. Para abrir a outras máquinas, use Bind Address 0.0.0.0 e GatewayPorts clientspecified no sshd do servidor.',
     },
     'socks-proxy': {
       tunnels: [{ type: 'dynamic', listenPort: 1080, destHost: '', destPort: 0 }],
