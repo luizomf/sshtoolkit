@@ -515,11 +515,11 @@ import Tooltip from '../components/Tooltip.astro';
     // Field changes
     el.querySelectorAll<HTMLInputElement>('[data-field]').forEach(input => {
       const handler = () => {
-        const field = input.dataset.field!;
+        const field = input.dataset.field as 'listenPort' | 'bindAddr' | 'destHost' | 'destPort';
         if (field === 'listenPort' || field === 'destPort') {
-          (entry as Record<string, unknown>)[field] = Number(input.value) || 0;
+          entry[field] = Number(input.value) || 0;
         } else {
-          (entry as Record<string, unknown>)[field] = input.value;
+          entry[field] = input.value;
         }
         update();
       };

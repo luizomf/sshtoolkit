@@ -13,7 +13,7 @@ export interface GeneratedKey {
 
 // --- Utility helpers ---
 
-function encodeUint32BE(n: number): Uint8Array {
+function encodeUint32BE(n: number): Uint8Array<ArrayBuffer> {
   const buf = new Uint8Array(4);
   buf[0] = (n >>> 24) & 0xff;
   buf[1] = (n >>> 16) & 0xff;
@@ -22,7 +22,7 @@ function encodeUint32BE(n: number): Uint8Array {
   return buf;
 }
 
-function sshString(data: Uint8Array | string): Uint8Array {
+function sshString(data: Uint8Array | string): Uint8Array<ArrayBuffer> {
   const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
   const result = new Uint8Array(4 + bytes.length);
   result.set(encodeUint32BE(bytes.length), 0);
@@ -30,7 +30,7 @@ function sshString(data: Uint8Array | string): Uint8Array {
   return result;
 }
 
-function concat(...arrays: Uint8Array[]): Uint8Array {
+function concat(...arrays: Uint8Array[]): Uint8Array<ArrayBuffer> {
   const total = arrays.reduce((sum, a) => sum + a.length, 0);
   const result = new Uint8Array(total);
   let offset = 0;
