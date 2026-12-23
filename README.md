@@ -245,6 +245,8 @@ git fetch origin
 git switch codex/proxyjump-client-config-stack
 npm install
 npm test
+npm run check
+npm run test:sshd  # logins no OpenSSH real, em contêineres (Podman, ou ENGINE=docker)
 npm run build
 npm run dev -- --host 127.0.0.1 --port 4321
 ```
@@ -305,6 +307,8 @@ Commands:
 npm install
 npm run dev
 npm test
+npm run check
+npm run test:sshd  # logins no OpenSSH real, em contêineres (Podman, ou ENGINE=docker)
 npm run build
 ```
 
