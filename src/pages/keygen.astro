@@ -31,7 +31,7 @@ import Tooltip from '../components/Tooltip.astro';
   <!-- Browser warning -->
   <div class="warning-banner" id="crypto-warning" hidden>
     Seu navegador não suporta geração de chaves Ed25519.
-    Use Chrome 113+, Firefox 130+ ou Safari 17.4+.
+    Use Chrome 137+, Firefox 129+ ou Safari 17+, ou escolha RSA 4096.
   </div>
 
   <!-- Key Type -->
@@ -364,7 +364,7 @@ import Tooltip from '../components/Tooltip.astro';
   const btnGenerate = $<HTMLButtonElement>('btn-generate');
 
   // Check browser support
-  if (!isEd25519Supported()) {
+  if (!(await isEd25519Supported())) {
     $<HTMLElement>('crypto-warning').hidden = false;
   }
 

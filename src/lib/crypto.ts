@@ -234,9 +234,11 @@ export async function generateSshKey(type: KeyType, comment: string): Promise<Ge
   }
 }
 
-export function isEd25519Supported(): boolean {
+/** Older browsers have Web Crypto but refuse this algorithm, so ask for a key. */
+export async function isEd25519Supported(): Promise<boolean> {
   try {
-    return typeof crypto !== 'undefined' && typeof crypto.subtle !== 'undefined';
+    await crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']);
+    return true;
   } catch {
     return false;
   }
