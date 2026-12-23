@@ -148,6 +148,15 @@ export function calculateSecurityScore(config: SshdConfig): {
     });
   }
 
+  if (required.some((method) => method.startsWith('keyboard-interactive'))) {
+    // On its own (separated by a space) it lets a password in without a key.
+    if (/(^|\s)keyboard-interactive/.test(config.authenticationMethods.trim())) score -= 20;
+    warnings.push({
+      message: 'keyboard-interactive depende do PAM: sem 2FA configurado, ele pede a senha da conta',
+      severity: 'danger',
+    });
+  }
+
   if (!config.usePAM) {
     warnings.push({
       message: 'UsePAM no recusa contas com senha travada, padrão em servidores de nuvem, mesmo com chave',

@@ -74,6 +74,7 @@ describe('generateSshdConfig', () => {
     expect(danger({ pubkeyAuthentication: false })).toContain('ninguém conseguiria entrar');
     expect(danger({ authenticationMethods: 'publickey,password' })).toContain('ninguém conseguiria entrar');
     expect(danger({ usePAM: false })).toContain('UsePAM no');
+    expect(danger({ authenticationMethods: 'publickey,keyboard-interactive' })).toContain('depende do PAM');
   });
 
   it('generates balanced preset', () => {

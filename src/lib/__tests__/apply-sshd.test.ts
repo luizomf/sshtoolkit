@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -17,10 +17,12 @@ function stub(name: string, body: string): void {
 
 function run(candidate: string, { env = {}, input = '' } = {}) {
   writeFileSync(join(dir, 'sshd_config'), candidate);
+  const casa = 'casa=$(eval echo "~$usuario")';
+  expect(generateApplyScript()).toContain(casa);
   const script = generateApplyScript()
     .replaceAll('/etc/ssh/sshd_config', join(dir, 'live'))
     .replaceAll('/run', join(dir, 'run'))
-    .replace('casa=$(eval echo "~$usuario")', `casa=${dir}/home`);
+    .replace(casa, `casa=${dir}/home`);
   const result = spawnSync('bash', ['-c', script], {
     cwd: dir,
     input,
@@ -72,7 +74,8 @@ describe('apply-sshd.sh', () => {
   });
 
   it('puts the old file back when the service does not start', () => {
-    stub('systemctl', `echo "$*" >> ${dir}/calls; [ "$1" != restart ] && [ "$1" != is-active ]`);
+    stub('systemctl', `echo "$*" >> ${dir}/calls; [ "$1" != is-active ] || exit 1
+[ "$1" != restart ] || [ "$(grep -c restart ${dir}/calls)" = 2 ]`);
     const { status, live, output } = run('Port 2222\n');
     expect(status).toBe(1);
     expect(live).toBe(OLD);
@@ -97,6 +100,44 @@ describe('apply-sshd.sh', () => {
   it('reads the CamelCase names newer OpenSSH prints', () => {
     stub('sshd', "[ \"$1\" = -T ] || exit 0\necho 'Port 2222'; echo 'PermitRootLogin no'; echo 'PasswordAuthentication no'");
     expect(run('Port 2222\n').status).toBe(0);
+  });
+
+  it('refuses to copy the live file over itself', () => {
+    rmSync(join(dir, 'live'));
+    writeFileSync(join(dir, 'sshd_config'), OLD);
+    symlinkSync(join(dir, 'sshd_config'), join(dir, 'live'));
+    expect(run(OLD)).toMatchObject({ status: 1, live: OLD, calls: '' });
+  });
+
+  it('asks first when root could only use a key and has none', () => {
+    rmSync(join(dir, 'home/.ssh/authorized_keys'));
+    stub('sshd', `[ "$1" = -T ] || exit 0\n${effective({ permitrootlogin: 'without-password', passwordauthentication: 'yes' })}`);
+    expect(run('Port 2222\n', { env: { SUDO_USER: 'root' } })).toMatchObject({ status: 1, live: OLD });
+    expect(run('Port 2222\n').status).toBe(0);
+  });
+
+  it('asks first when AllowUsers leaves the user out', () => {
+    stub('sshd', `[ "$1" = -T ] || exit 0\n${effective()}\necho 'allowusers deploy'; echo 'allowusers admin'`);
+    expect(run('Port 2222\n')).toMatchObject({ status: 1, live: OLD });
+    stub('sshd', `[ "$1" = -T ] || exit 0\n${effective()}\necho 'allowusers deploy'; echo 'allowusers an*@10.0.0.*'`);
+    expect(run('Port 2222\n').status).toBe(0);
+  });
+
+  it('asks first when the login depends on PAM', () => {
+    stub('sshd', `[ "$1" = -T ] || exit 0\n${effective({ authenticationmethods: 'publickey,keyboard-interactive' })}`);
+    expect(run('Port 2222\n')).toMatchObject({ status: 1, live: OLD });
+  });
+
+  it('never expands an odd user name', () => {
+    expect(run('Port 2222\n', { env: { SUDO_USER: 'x;touch pwned' } })).toMatchObject({ status: 1, live: OLD });
+    expect(readdirSync(dir)).not.toContain('pwned');
+  });
+
+  it('says so when SSH stays down', () => {
+    stub('systemctl', `[ "$1" != restart ] && [ "$1" != is-active ]`);
+    const { status, live, output } = run('Port 2222\n');
+    expect({ status, live }).toEqual({ status: 1, live: OLD });
+    expect(output).toContain('PARADO');
   });
 
   it('stops when it cannot tell what the file does', () => {

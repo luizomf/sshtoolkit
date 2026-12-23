@@ -96,7 +96,7 @@ export function generateSshdConfig(config: SshdConfig): string {
   // sshd keeps the first value it reads, so files in sshd_config.d can add
   // settings (Fedora's crypto policy) but not undo the ones above.
   lines.push('');
-  lines.push('# --- Arquivos da distribuição (o que está acima vale primeiro) ---');
+  lines.push('# --- Arquivos da distribuição (o que está acima vale primeiro, menos em blocos Match) ---');
   lines.push('Include /etc/ssh/sshd_config.d/*.conf');
 
   lines.push('');
