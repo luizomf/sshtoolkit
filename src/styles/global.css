@@ -8,7 +8,7 @@
   --border-focus: #ffb000;
   --text-primary: #e0e0e0;
   --text-secondary: #8899aa;
-  --text-muted: #556677;
+  --text-muted: #7a8c9e;
   --accent: #ffb000;
   --accent-dim: #cc8d00;
   --accent-glow: rgba(255, 176, 0, 0.15);
@@ -18,7 +18,7 @@
   --success-glow: rgba(0, 204, 127, 0.15);
   --syntax-keyword: #c792ea;
   --syntax-string: #c3e88d;
-  --syntax-comment: #546e7a;
+  --syntax-comment: #6f8c9a;
   --syntax-value: #f78c6c;
   --syntax-flag: #82aaff;
   --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
@@ -164,6 +164,11 @@ label {
   background: var(--text-muted);
   border-radius: 50%;
   transition: all var(--transition);
+}
+
+.toggle input:focus-visible + .toggle__track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .toggle input:checked + .toggle__track {
@@ -343,6 +348,14 @@ label {
   transition: all var(--transition);
   padding: 0;
   line-height: 1;
+  position: relative;
+}
+
+/* A thumb-sized target around the small "?". */
+.tooltip__trigger::after {
+  content: '';
+  position: absolute;
+  inset: -0.5rem;
 }
 
 .tooltip__trigger:hover,

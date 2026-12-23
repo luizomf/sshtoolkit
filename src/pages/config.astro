@@ -105,7 +105,7 @@ import Footer from '../components/Footer.astro';
     <h2 class="section__title">~/.ssh/config</h2>
     <div class="code-preview-wrapper">
       <button class="btn btn--sm copy-btn" data-copy="output-config">Copiar</button>
-      <div class="code-preview">
+      <div class="code-preview" tabindex="0">
         <code id="output-config"></code>
       </div>
     </div>
@@ -459,12 +459,13 @@ import Footer from '../components/Footer.astro';
     resolveProxyJumpChain,
   } from '../lib/config-preview';
   import { copyToClipboard } from '../lib/clipboard';
+  import { escapeHtml as esc, linkLabels } from '../lib/html';
   import { downloadFile } from '../lib/download';
   import type { SshHostEntry } from '../lib/types';
   import type { ProxyJumpCommandKind } from '../lib/config-preview';
 
   function tip(text: string): string {
-    return `<span class="tooltip"><span class="tooltip__trigger" role="button" tabindex="0" aria-expanded="false" aria-label="Help">?</span><span class="tooltip__content" role="tooltip">${text}</span></span>`;
+    return `<span class="tooltip"><span class="tooltip__trigger" role="button" tabindex="0" aria-expanded="false" aria-label="Ajuda">?</span><span class="tooltip__content" role="tooltip">${text}</span></span>`;
   }
 
   let hosts: SshHostEntry[] = [];
@@ -522,7 +523,7 @@ import Footer from '../components/Footer.astro';
         <div class="host-card__header-left">
           <span class="host-card__drag" title="Arraste para reordenar">&#x2630;</span>
           <span class="host-card__chevron">&#9654;</span>
-          <span class="host-card__title">Host ${title}</span>
+          <span class="host-card__title" role="button" tabindex="0" aria-expanded="${startOpen}">Host ${esc(title)}</span>
           <span class="host-card__subtitle">${esc(subtitle)}</span>
         </div>
         <button class="host-card__remove" data-remove="${entry.id}">Remover</button>
@@ -617,19 +618,19 @@ import Footer from '../components/Footer.astro';
           </div>
           <div class="form-group form-group--full">
             <label>LocalForward <span class="text-muted">(um por linha: porta host:porta)</span> ${tip('Encaminha portas locais através desta conexão. Formato: portaLocal hostRemoto:portaRemota.')}</label>
-            <textarea data-field="localForward" rows="2" placeholder="5432 localhost:5432">${(entry.localForward || []).join('\n')}</textarea>
+            <textarea data-field="localForward" rows="2" placeholder="5432 localhost:5432">${esc(entry.localForward?.join('\n'))}</textarea>
           </div>
           <div class="form-group form-group--full">
             <label>RemoteForward <span class="text-muted">(um por linha)</span> ${tip('Abre uma porta no servidor remoto e encaminha de volta para sua máquina. Formato comum: portaRemota hostLocal:portaLocal.')}</label>
-            <textarea data-field="remoteForward" rows="2" placeholder="0.0.0.0:8080 localhost:3000">${(entry.remoteForward || []).join('\n')}</textarea>
+            <textarea data-field="remoteForward" rows="2" placeholder="0.0.0.0:8080 localhost:3000">${esc(entry.remoteForward?.join('\n'))}</textarea>
           </div>
           <div class="form-group form-group--full">
             <label>SendEnv <span class="text-muted">(um por linha)</span> ${tip('Lista variáveis do seu ambiente local que o cliente pode enviar ao servidor, se o servidor aceitar com AcceptEnv.')}</label>
-            <textarea data-field="sendEnv" rows="2" placeholder="LANG LC_*">${(entry.sendEnv || []).join('\n')}</textarea>
+            <textarea data-field="sendEnv" rows="2" placeholder="LANG LC_*">${esc(entry.sendEnv?.join('\n'))}</textarea>
           </div>
           <div class="form-group form-group--full">
             <label>SetEnv <span class="text-muted">(um por linha)</span> ${tip('Define variáveis fixas para esta conexão SSH. Use formato NOME=valor, uma por linha.')}</label>
-            <textarea data-field="setEnv" rows="2" placeholder="TERM=xterm-256color">${(entry.setEnv || []).join('\n')}</textarea>
+            <textarea data-field="setEnv" rows="2" placeholder="TERM=xterm-256color">${esc(entry.setEnv?.join('\n'))}</textarea>
           </div>
           <div class="form-group form-group--full">
             <label>RemoteCommand ${tip('Comando executado automaticamente depois de conectar. Útil para abrir tmux, entrar em um container ou iniciar uma sessão específica.')}</label>
@@ -648,9 +649,16 @@ import Footer from '../components/Footer.astro';
 
     // Collapse toggle (click header, but not the remove button)
     const header = card.querySelector('.host-card__header') as HTMLElement;
+    const titleButton = card.querySelector('.host-card__title') as HTMLElement;
     header.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('.host-card__remove')) return;
-      card.classList.toggle('host-card--open');
+      const isOpen = card.classList.toggle('host-card--open');
+      titleButton.setAttribute('aria-expanded', String(isOpen));
+    });
+    titleButton.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      titleButton.click();
     });
 
     // Remove
@@ -688,6 +696,7 @@ import Footer from '../components/Footer.astro';
       input.addEventListener('change', handler);
     });
 
+    linkLabels(card, `host-${entry.id}`);
     return card;
   }
 
@@ -744,15 +753,6 @@ import Footer from '../components/Footer.astro';
     }
   }
 
-  function esc(value: string | undefined): string {
-    if (!value) return '';
-    return value
-      .replace(/&/g, '&amp;')
-      .replace(/"/g, '&quot;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-  }
-
   // --- ProxyJump chain resolver ---
   function updateProxyChains() {
     for (const entry of hosts) {
@@ -800,7 +800,7 @@ import Footer from '../components/Footer.astro';
             return `
               <div class="command-preview">
                 <span class="command-preview__label">${previewLabels[preview.kind]}</span>
-                <code id="${id}">${esc(preview.command)}</code>
+                <code id="${id}" tabindex="0">${esc(preview.command)}</code>
                 <button class="btn btn--sm copy-btn" data-copy="${id}">Copiar</button>
               </div>
             `;

@@ -36,19 +36,22 @@ import Tooltip from '../components/Tooltip.astro';
 
   <!-- Key Type -->
   <section class="section">
-    <div class="type-selector">
-      <button class="type-btn type-btn--active" data-type="ed25519">
+    <div class="type-selector" role="radiogroup" aria-label="Tipo de chave">
+      <label class="type-btn">
+        <input type="radio" name="key-type" value="ed25519" checked />
         <span class="type-btn__flag">Ed25519</span>
         <span class="type-btn__label">Recomendado <Tooltip text="Algoritmo moderno de curva elíptica. Chaves menores, mais rápido e mais seguro. Recomendado a menos que precise de compatibilidade com sistemas antigos." /></span>
-      </button>
-      <button class="type-btn" data-type="rsa-2048">
+      </label>
+      <label class="type-btn">
+        <input type="radio" name="key-type" value="rsa-2048" />
         <span class="type-btn__flag">RSA 2048</span>
         <span class="type-btn__label">Compatibilidade <Tooltip text="Amplamente compatível, mas chaves maiores. Segurança aceitável para a maioria dos usos. Escolha se o servidor não suporta Ed25519." /></span>
-      </button>
-      <button class="type-btn" data-type="rsa-4096">
+      </label>
+      <label class="type-btn">
+        <input type="radio" name="key-type" value="rsa-4096" />
         <span class="type-btn__flag">RSA 4096</span>
         <span class="type-btn__label">Máxima segurança <Tooltip text="Tamanho máximo de chave RSA. Operações mais lentas. Prefira Ed25519 a menos que precise de RSA especificamente." /></span>
-      </button>
+      </label>
     </div>
   </section>
 
@@ -80,7 +83,7 @@ import Tooltip from '../components/Tooltip.astro';
       <h2 class="section__title">Fingerprint <Tooltip text="Hash curto (SHA256) que identifica a chave. Use para verificar se a chave pública no servidor é a mesma que você gerou, sem comparar o conteúdo inteiro." /></h2>
       <div class="code-preview-wrapper">
         <button class="btn btn--sm copy-btn" data-copy="output-fingerprint">Copiar</button>
-        <div class="code-preview">
+        <div class="code-preview" tabindex="0">
           <code id="output-fingerprint"></code>
         </div>
       </div>
@@ -91,7 +94,7 @@ import Tooltip from '../components/Tooltip.astro';
       <h2 class="section__title">Chave Pública</h2>
       <div class="code-preview-wrapper">
         <button class="btn btn--sm copy-btn" data-copy="output-pubkey">Copiar</button>
-        <div class="code-preview">
+        <div class="code-preview" tabindex="0">
           <code id="output-pubkey"></code>
         </div>
       </div>
@@ -105,7 +108,7 @@ import Tooltip from '../components/Tooltip.astro';
       <h2 class="section__title">Chave Privada</h2>
       <div class="code-preview-wrapper">
         <button class="btn btn--sm copy-btn" data-copy="output-privkey">Copiar</button>
-        <div class="code-preview">
+        <div class="code-preview" tabindex="0">
           <code id="output-privkey"></code>
         </div>
       </div>
@@ -129,7 +132,7 @@ import Tooltip from '../components/Tooltip.astro';
       <h2 class="section__title">Comando equivalente</h2>
       <div class="code-preview-wrapper">
         <button class="btn btn--sm copy-btn" data-copy="output-command">Copiar</button>
-        <div class="code-preview">
+        <div class="code-preview" tabindex="0">
           <code id="output-command"></code>
         </div>
       </div>
@@ -143,7 +146,7 @@ import Tooltip from '../components/Tooltip.astro';
       </p>
       <div class="code-preview-wrapper">
         <button class="btn btn--sm copy-btn" data-copy="output-install">Copiar</button>
-        <div class="code-preview">
+        <div class="code-preview" tabindex="0">
           <code id="output-install"></code>
         </div>
       </div>
@@ -161,7 +164,7 @@ import Tooltip from '../components/Tooltip.astro';
       </p>
       <div class="code-preview-wrapper">
         <button class="btn btn--sm copy-btn" data-copy="output-permissions">Copiar</button>
-        <div class="code-preview">
+        <div class="code-preview" tabindex="0">
           <code id="output-permissions"></code>
         </div>
       </div>
@@ -225,11 +228,14 @@ import Tooltip from '../components/Tooltip.astro';
 
   .type-btn {
     flex: 1;
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 0.25rem;
     padding: 1rem;
+    text-transform: none;
+    letter-spacing: normal;
     background: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -243,9 +249,25 @@ import Tooltip from '../components/Tooltip.astro';
     box-shadow: var(--glow-sm);
   }
 
-  .type-btn--active {
+  .type-btn:has(input:checked) {
     border-color: var(--accent);
     background: var(--accent-glow);
+  }
+
+  .type-btn:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .type-btn input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .type-btn:has(input:checked) .type-btn__label {
+    color: var(--text-primary);
   }
 
   .type-btn__flag {
@@ -337,7 +359,7 @@ import Tooltip from '../components/Tooltip.astro';
   let currentType: KeyType = 'ed25519';
   let currentKey: GeneratedKey | null = null;
 
-  const typeBtns = document.querySelectorAll<HTMLButtonElement>('.type-btn');
+  const typeInputs = document.querySelectorAll<HTMLInputElement>('input[name="key-type"]');
   const results = $<HTMLElement>('results');
   const btnGenerate = $<HTMLButtonElement>('btn-generate');
 
@@ -347,12 +369,8 @@ import Tooltip from '../components/Tooltip.astro';
   }
 
   // Type switching
-  typeBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      currentType = btn.dataset.type as KeyType;
-      typeBtns.forEach((b) => b.classList.remove('type-btn--active'));
-      btn.classList.add('type-btn--active');
-    });
+  typeInputs.forEach((input) => {
+    input.addEventListener('change', () => (currentType = input.value as KeyType));
   });
 
   // Generate
@@ -407,9 +425,7 @@ import Tooltip from '../components/Tooltip.astro';
   $<HTMLButtonElement>('usecase-first-key').addEventListener('click', () => {
     // Select Ed25519
     currentType = 'ed25519';
-    typeBtns.forEach((b) => {
-      b.classList.toggle('type-btn--active', b.dataset.type === 'ed25519');
-    });
+    typeInputs.forEach((input) => (input.checked = input.value === 'ed25519'));
 
     // Fill comment
     ($<HTMLInputElement>('comment')).value = 'estudante@meu-laptop';
