@@ -167,6 +167,12 @@ describe('calculateSecurityScore', () => {
     expect(dangerWarnings).toHaveLength(0);
   });
 
+  it('takes no points off for port 22, and says why', () => {
+    const { score, warnings } = calculateSecurityScore({ ...getParanoid(), port: 22 });
+    expect(score).toBe(calculateSecurityScore({ ...getParanoid(), port: 2222 }).score);
+    expect(warnings.some((w) => w.message.includes('A porta 22 não tira pontos'))).toBe(true);
+  });
+
   it('penalizes root login yes', () => {
     const config = { ...getParanoid(), permitRootLogin: 'yes' as const };
     const { score, warnings } = calculateSecurityScore(config);

@@ -197,8 +197,11 @@ export function calculateSecurityScore(config: SshdConfig): {
 
   // Network
   if (config.port === 22) {
-    score -= 2;
-    warnings.push({ message: 'Porta padrão 22 — considere mudar para reduzir scan', severity: 'info' });
+    // No points off: a scan finds sshd on any port.
+    warnings.push({
+      message: 'A porta 22 não tira pontos: trocar a porta só diminui o ruído nos logs, não protege o servidor',
+      severity: 'info',
+    });
   }
 
   if (config.maxAuthTries > 5) {
