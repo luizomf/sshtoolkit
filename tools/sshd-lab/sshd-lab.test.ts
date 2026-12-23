@@ -34,9 +34,10 @@ afterAll(() => rmSync(lab, { recursive: true, force: true }));
 
 it.concurrent.each(SERVERS)('lets people in on %s with an %s key', async (base, keyType) => {
   const dir = mkdtempSync(join(lab, 'server-'));
-  const { privateKey, publicKey } = await generateSshKey(keyType, 'lab');
+  const { privateKey, publicKey, fingerprint } = await generateSshKey(keyType, 'lab');
   writeFileSync(join(dir, 'key'), privateKey, { mode: 0o600 });
   writeFileSync(join(dir, 'key.pub'), `${publicKey}\n`);
+  writeFileSync(join(dir, 'fingerprint'), `${fingerprint}\n`);
   writeFileSync(join(dir, 'ssh_config'), `${generateFullConfig([{
     ...createEmptyHost(), host: 'lab', hostName: '127.0.0.1', user: 'student',
     identityFile: '~/.ssh/lab_key', identitiesOnly: 'yes', strictHostKeyChecking: 'accept-new',
@@ -53,6 +54,7 @@ it.concurrent.each(SERVERS)('lets people in on %s with an %s key', async (base, 
     image, 'timeout', '90', 'bash', '/lab.sh']);
   expect(stdout.trim().split('\n').sort()).toEqual([
     'balanced: key=yes password=no scp=yes',
+    'fingerprint: right',
     'paranoid: key=yes password=no scp=yes',
     'password-and-key: key=yes password=yes scp=yes',
     'password-only: key=no password=yes scp=no',

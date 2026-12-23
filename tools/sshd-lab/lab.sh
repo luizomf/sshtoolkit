@@ -13,6 +13,9 @@ printf '#!/bin/sh\necho lab-password\n' > /usr/local/bin/askpass && chmod +x /us
 mkdir -p /run/sshd && rm -f /run/nologin && ssh-keygen -A > /dev/null
 sshd=$(command -v sshd || echo /usr/sbin/sshd)
 
+read -r _ fingerprint _ < <(ssh-keygen -lf /lab/key.pub)
+if [ "$fingerprint" = "$(cat /lab/fingerprint)" ]; then echo 'fingerprint: right'; else echo 'fingerprint: wrong'; fi
+
 yes_no() { if "$@" > /dev/null 2>&1 < /dev/null; then echo yes; else echo no; fi; }
 password_login() {
   SSH_ASKPASS=/usr/local/bin/askpass SSH_ASKPASS_REQUIRE=force \

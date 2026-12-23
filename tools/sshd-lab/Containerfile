@@ -5,5 +5,6 @@ RUN if command -v apt-get > /dev/null; then \
     apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openssh-server openssh-client; \
   else dnf install -y openssh-server openssh-clients; fi
 # What cloud images ship, plus a broken sftp: the generated file has to win.
-RUN mkdir -p /etc/ssh/sshd_config.d && printf 'PasswordAuthentication yes\nPermitRootLogin yes\nSubsystem sftp /bin/false\n' \
+RUN mkdir -p /etc/ssh/sshd_config.d && printf '%s\n' 'PasswordAuthentication yes' 'PermitRootLogin yes' \
+  'PubkeyAuthentication no' 'AuthenticationMethods password' 'Subsystem sftp /bin/false' \
   > /etc/ssh/sshd_config.d/01-provider.conf
