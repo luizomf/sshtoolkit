@@ -44,9 +44,9 @@ import Tooltip from '../components/Tooltip.astro';
       <div class="score-card__grade" id="score-grade">A</div>
       <div class="score-card__info">
         <div class="score-card__bar">
-          <div class="score-card__fill" id="score-fill" style="width: 98%"></div>
+          <div class="score-card__fill" id="score-fill" style="width: 100%"></div>
         </div>
-        <span class="score-card__value" id="score-value">98/100</span>
+        <span class="score-card__value" id="score-value">100/100</span>
       </div>
     </div>
   </section>
@@ -61,7 +61,7 @@ import Tooltip from '../components/Tooltip.astro';
     <h2 class="section__title">Autenticação</h2>
     <div class="form-grid">
       <div class="form-group">
-        <label for="port">Porta SSH <Tooltip text="Porta onde o sshd escuta. Trocar a 22 pode reduzir ruído de scans, mas não substitui chave forte, firewall e boas políticas." /></label>
+        <label for="port">Porta SSH <Tooltip text="Porta onde o sshd escuta. Trocar a 22 só diminui o ruído nos logs: quem protege o servidor é a chave forte, o firewall e boas políticas." /></label>
         <input type="number" id="port" value="22" min="1" max="65535" />
       </div>
       <div class="form-group">
