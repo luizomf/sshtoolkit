@@ -121,20 +121,20 @@ import Tooltip from '../components/Tooltip.astro';
     <h2 class="section__title">Controle de Acesso</h2>
     <div class="form-grid">
       <div class="form-group">
-        <label for="allow-users">AllowUsers <span class="text-muted">(espaço entre nomes)</span> <Tooltip text="Apenas estes usuários podem logar. Quem também estiver em DenyUsers fica de fora. Deixe vazio para permitir todos." /></label>
-        <input type="text" id="allow-users" placeholder="deploy admin" />
+        <label for="allow-users">AllowUsers <span class="text-muted">(espaço entre nomes)</span> <Tooltip text="Apenas estes usuários podem logar, por exemplo: deploy admin. Quem também estiver em DenyUsers fica de fora. Deixe vazio para permitir todos." /></label>
+        <input type="text" id="allow-users" placeholder="vazio: todos" />
       </div>
       <div class="form-group">
         <label for="allow-groups">AllowGroups <Tooltip text="Apenas membros destes grupos podem logar via SSH. Útil para limitar acesso a um grupo como ssh-users." /></label>
-        <input type="text" id="allow-groups" placeholder="ssh-users" />
+        <input type="text" id="allow-groups" placeholder="vazio: todos" />
       </div>
       <div class="form-group">
         <label for="deny-users">DenyUsers <Tooltip text="Bloqueia explicitamente estes usuários no SSH. Use para negar contas específicas mesmo que outras regras permitam." /></label>
-        <input type="text" id="deny-users" placeholder="" />
+        <input type="text" id="deny-users" placeholder="vazio: ninguém" />
       </div>
       <div class="form-group">
         <label for="deny-groups">DenyGroups <Tooltip text="Bloqueia membros destes grupos no SSH. Ajuda a negar acesso administrativo ou contas de serviço específicas." /></label>
-        <input type="text" id="deny-groups" placeholder="" />
+        <input type="text" id="deny-groups" placeholder="vazio: ninguém" />
       </div>
     </div>
   </section>
