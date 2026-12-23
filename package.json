@@ -20,6 +20,7 @@
     "typescript": "^5.9.3"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "vitest": "^4.1.0"
   }
 }

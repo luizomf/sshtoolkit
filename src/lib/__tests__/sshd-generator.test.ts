@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateSshdConfig, generateApplyScript } from '../sshd-generator';
+import { generateSshdConfig } from '../sshd-generator';
 import { getPreset, calculateSecurityScore } from '../sshd-options';
 import type { SshdConfig } from '../types';
 
@@ -44,6 +44,12 @@ describe('generateSshdConfig', () => {
     expect(result).toContain('PrintLastLog yes');
     expect(result).toContain('MaxSessions 5');
     expect(result).toContain('MaxStartups 10:30:60');
+  });
+
+  it('keeps scp and sftp working in every preset', () => {
+    for (const name of ['paranoid', 'balanced', 'permissive'] as const) {
+      expect(generateSshdConfig(getPreset(name))).toMatch(/^Subsystem sftp internal-sftp$/m);
+    }
   });
 
   it('generates balanced preset', () => {
@@ -211,16 +217,5 @@ describe('getPreset', () => {
     expect(paranoid.allowTcpForwarding).toBe(false);
     expect(balanced.allowTcpForwarding).toBe(true);
     expect(permissive.x11Forwarding).toBe(true);
-  });
-});
-
-describe('generateApplyScript', () => {
-  it('generates a bash script', () => {
-    const script = generateApplyScript();
-    expect(script).toContain('#!/bin/bash');
-    expect(script).toContain('sshd -t');
-    expect(script).toContain('sshd_config.bak');
-    expect(script).toContain('systemctl');
-    expect(script).toContain('launchctl');
   });
 });

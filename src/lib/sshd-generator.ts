@@ -1,4 +1,5 @@
 import type { SshdConfig } from './types';
+import applyScript from './apply-sshd.sh?raw';
 
 function line(key: string, value: string | number | boolean): string {
   if (typeof value === 'boolean') {
@@ -88,40 +89,16 @@ export function generateSshdConfig(config: SshdConfig): string {
     lines.push(line('Banner', config.banner));
   }
 
+  // This file replaces the distro's, which declares sftp. Without it scp and
+  // sftp stop working. internal-sftp needs no path, so it fits every distro.
+  lines.push('');
+  lines.push('# --- Transferência de arquivos (scp e sftp) ---');
+  lines.push('Subsystem sftp internal-sftp');
+
   lines.push('');
   return lines.join('\n');
 }
 
 export function generateApplyScript(): string {
-  return `#!/bin/bash
-# Script para aplicar o sshd_config gerado
-# Execute com: sudo bash apply-sshd.sh
-
-set -e
-
-echo "Fazendo backup do sshd_config atual..."
-sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak
-
-echo "Copiando novo sshd_config..."
-sudo cp sshd_config /etc/ssh/sshd_config
-
-echo "Testando configuração..."
-sudo sshd -t
-
-if [ $? -eq 0 ]; then
-  echo "Configuração válida. Reiniciando sshd..."
-  if command -v systemctl &> /dev/null; then
-    sudo systemctl restart sshd
-  elif command -v launchctl &> /dev/null; then
-    sudo launchctl kickstart -k system/com.openssh.sshd
-  else
-    sudo service sshd restart
-  fi
-  echo "sshd reiniciado com sucesso!"
-else
-  echo "ERRO: configuração inválida. Restaurando backup..."
-  sudo cp /etc/ssh/sshd_config.bak /etc/ssh/sshd_config
-  echo "Backup restaurado."
-  exit 1
-fi`;
+  return applyScript;
 }
