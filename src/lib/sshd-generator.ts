@@ -1,4 +1,5 @@
 import type { SshdConfig } from './types';
+import { effectiveAuthMethods } from './sshd-options';
 import applyScript from './apply-sshd.sh?raw';
 
 function line(key: string, value: string | number | boolean): string {
@@ -35,12 +36,9 @@ export function generateSshdConfig(config: SshdConfig): string {
   lines.push(line('PubkeyAuthentication', config.pubkeyAuthentication));
   lines.push(line('PasswordAuthentication', config.passwordAuthentication));
   lines.push(line('KbdInteractiveAuthentication', config.kbdInteractiveAuthentication));
-  lines.push(line('ChallengeResponseAuthentication', config.challengeResponseAuthentication));
   lines.push(line('PermitEmptyPasswords', config.permitEmptyPasswords));
 
-  if (config.authenticationMethods) {
-    lines.push(line('AuthenticationMethods', config.authenticationMethods));
-  }
+  lines.push(line('AuthenticationMethods', effectiveAuthMethods(config)));
 
   lines.push(line('MaxAuthTries', config.maxAuthTries));
   lines.push(line('LoginGraceTime', config.loginGraceTime));
@@ -94,6 +92,12 @@ export function generateSshdConfig(config: SshdConfig): string {
   lines.push('');
   lines.push('# --- Transferência de arquivos (scp e sftp) ---');
   lines.push('Subsystem sftp internal-sftp');
+
+  // sshd keeps the first value it reads, so files in sshd_config.d can add
+  // settings (Fedora's crypto policy) but not undo the ones above.
+  lines.push('');
+  lines.push('# --- Arquivos da distribuição (o que está acima vale primeiro) ---');
+  lines.push('Include /etc/ssh/sshd_config.d/*.conf');
 
   lines.push('');
   return lines.join('\n');

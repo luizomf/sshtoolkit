@@ -671,7 +671,7 @@ import Tooltip from '../components/Tooltip.astro';
     'expose-local': {
       tunnels: [{ type: 'remote', listenPort: 8080, destHost: 'localhost', destPort: 3000 }],
       server: 'servidor.exemplo.com', user: 'deploy', alias: 'expose-dev',
-      banner: 'Exemplo carregado — seu colega poderá acessar seu app local em servidor.exemplo.com:8080.',
+      banner: 'Exemplo carregado — no servidor, seu app local responde em localhost:8080. Para abrir a outras máquinas, use Bind Address 0.0.0.0 e GatewayPorts clientspecified no sshd do servidor.',
     },
     'socks-proxy': {
       tunnels: [{ type: 'dynamic', listenPort: 1080, destHost: '', destPort: 0 }],

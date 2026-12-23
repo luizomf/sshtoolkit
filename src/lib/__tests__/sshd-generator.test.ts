@@ -21,7 +21,6 @@ describe('generateSshdConfig', () => {
     expect(result).toContain('PubkeyAuthentication yes');
     expect(result).toContain('PasswordAuthentication no');
     expect(result).toContain('KbdInteractiveAuthentication no');
-    expect(result).toContain('ChallengeResponseAuthentication no');
     expect(result).toContain('PermitEmptyPasswords no');
     expect(result).toContain('AuthenticationMethods publickey');
     expect(result).toContain('MaxAuthTries 3');
@@ -50,6 +49,31 @@ describe('generateSshdConfig', () => {
     for (const name of ['paranoid', 'balanced', 'permissive'] as const) {
       expect(generateSshdConfig(getPreset(name))).toMatch(/^Subsystem sftp internal-sftp$/m);
     }
+  });
+
+  it('lets the password work when the form turns it on', () => {
+    const config = { ...getPreset('balanced'), passwordAuthentication: true };
+    expect(generateSshdConfig(config)).toMatch(/^AuthenticationMethods any$/m);
+    const both = { ...config, authenticationMethods: 'publickey,password' };
+    expect(generateSshdConfig(both)).toMatch(/^AuthenticationMethods publickey,password$/m);
+    expect(generateSshdConfig(getPreset('balanced'))).toMatch(/^AuthenticationMethods publickey$/m);
+  });
+
+  it('reads the files in sshd_config.d last, so they cannot undo a setting', () => {
+    const lines = generateSshdConfig(getPreset('balanced')).trim().split('\n');
+    expect(lines.at(-1)).toBe('Include /etc/ssh/sshd_config.d/*.conf');
+  });
+
+  it('warns when nobody could log in', () => {
+    const danger = (change: object) =>
+      calculateSecurityScore({ ...getPreset('balanced'), ...change }).warnings
+        .filter((warning) => warning.severity === 'danger')
+        .map((warning) => warning.message)
+        .join();
+    expect(danger({})).toBe('');
+    expect(danger({ pubkeyAuthentication: false })).toContain('ninguém conseguiria entrar');
+    expect(danger({ authenticationMethods: 'publickey,password' })).toContain('ninguém conseguiria entrar');
+    expect(danger({ usePAM: false })).toContain('UsePAM no');
   });
 
   it('generates balanced preset', () => {

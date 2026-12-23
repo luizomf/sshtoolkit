@@ -58,7 +58,6 @@ function getParanoidDefaults(): SshdConfig {
     passwordAuthentication: false,
     pubkeyAuthentication: true,
     kbdInteractiveAuthentication: false,
-    challengeResponseAuthentication: false,
     authenticationMethods: 'publickey',
     maxAuthTries: 3,
     loginGraceTime: 30,
@@ -95,6 +94,17 @@ function getParanoidDefaults(): SshdConfig {
   };
 }
 
+/**
+ * "publickey" alone would refuse the password that the form just allowed, with
+ * no error: sshd only accepts what AuthenticationMethods lists.
+ */
+export function effectiveAuthMethods(config: SshdConfig): string {
+  const methods = config.authenticationMethods.trim();
+  const isDefault = !methods || methods === 'publickey';
+  if (isDefault && config.passwordAuthentication) return 'any';
+  return methods || 'publickey';
+}
+
 export interface SecurityWarning {
   message: string;
   severity: 'danger' | 'warn' | 'info';
@@ -125,6 +135,24 @@ export function calculateSecurityScore(config: SshdConfig): {
   if (!config.pubkeyAuthentication) {
     score -= 30;
     warnings.push({ message: 'Autenticação por chave pública está desabilitada', severity: 'danger' });
+  }
+
+  const required = effectiveAuthMethods(config).split(/[\s,]+/);
+  const isImpossible =
+    (required.includes('publickey') && !config.pubkeyAuthentication) ||
+    (required.includes('password') && !config.passwordAuthentication);
+  if (isImpossible) {
+    warnings.push({
+      message: 'AuthenticationMethods exige um método que está desligado: ninguém conseguiria entrar',
+      severity: 'danger',
+    });
+  }
+
+  if (!config.usePAM) {
+    warnings.push({
+      message: 'UsePAM no recusa contas com senha travada, padrão em servidores de nuvem, mesmo com chave',
+      severity: 'danger',
+    });
   }
 
   if (config.permitEmptyPasswords) {
