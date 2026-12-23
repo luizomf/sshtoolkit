@@ -304,9 +304,9 @@ import Tooltip from '../components/Tooltip.astro';
 
     <h3 class="apply__title">Como aplicar no servidor</h3>
     <ol class="apply">
-      <li>Baixe os dois arquivos e envie para o servidor: <code>scp sshd_config apply-sshd.sh usuario@servidor:</code></li>
+      <li>Baixe os dois arquivos e, na pasta deles, envie para o servidor: <code>scp sshd_config apply-sshd.sh usuario@servidor:</code>. Se baixar de novo, apague os antigos antes, ou o navegador muda o nome.</li>
       <li>Entre no servidor e rode <code>sudo bash apply-sshd.sh</code>. Ele testa o arquivo antes de trocar e guarda uma cópia do anterior.</li>
-      <li>Não feche essa sessão. Abra outro terminal e confirme que você consegue entrar.</li>
+      <li>Não feche essa sessão. Abra outro terminal e confirme que você consegue entrar, com o comando que o script mostra no final.</li>
     </ol>
   </section>
 
